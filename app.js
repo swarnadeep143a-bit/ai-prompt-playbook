@@ -303,9 +303,9 @@ function renderPreview() {
   els.promptPreview.textContent = output;
 }
 
-function openBuilder(prompt) {
+function openBuilder(prompt, prefill = {}) {
   activePrompt = prompt;
-  variableValues = {};
+  variableValues = { ...prefill };
 
   els.modalCategory.textContent = prompt.category;
   els.modalTitle.textContent = prompt.title;
@@ -327,6 +327,7 @@ function openBuilder(prompt) {
     if (!isLong) input.type = "text";
     input.id = `var-${key}`;
     input.placeholder = `Enter ${key.replace(/_/g, " ")}...`;
+    if (prefill[key]) input.value = prefill[key];
     input.addEventListener("input", (e) => {
       variableValues[key] = e.target.value;
       renderPreview();
@@ -396,6 +397,21 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Init
-applyTheme(localStorage.getItem("playbook-theme") || "dark");
+const params = new URLSearchParams(window.location.search);
+const urlTheme = params.get("theme");
+applyTheme(urlTheme === "light" || urlTheme === "dark" ? urlTheme : localStorage.getItem("playbook-theme") || "dark");
 renderCategories();
 renderGrid();
+
+const urlPromptId = params.get("prompt");
+if (urlPromptId) {
+  const matched = PROMPTS.find((p) => p.id === urlPromptId);
+  if (matched) {
+    const prefill = {};
+    extractVariables(matched.template).forEach((key) => {
+      const val = params.get(key);
+      if (val) prefill[key] = val;
+    });
+    openBuilder(matched, prefill);
+  }
+}
